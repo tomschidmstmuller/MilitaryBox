@@ -1,0 +1,13 @@
+# Runtime artifacts
+storage/*.corrupt-*
+storage/*.tmp.*
+storage/.*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/

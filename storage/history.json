@@ -1,0 +1,16 @@
+{
+   "entries" : [
+      {
+         "ai" : "Processing cognitive request.",
+         "intent" : "legacy",
+         "time" : "2026-06-12 22:49:37.782199",
+         "user" : "hello"
+      },
+      {
+         "ai" : "System acknowledges your input.",
+         "intent" : "legacy",
+         "time" : "2026-06-12 22:50:42.533560",
+         "user" : "ls"
+      }
+   ]
+}

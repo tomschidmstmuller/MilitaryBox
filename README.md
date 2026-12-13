@@ -1,281 +1,382 @@
-# Py_Chatbox — Developer Handoff
+# KRNL AI Terminal
 
-**Author:** Larvene Jafem (Commander KernelGhost)  
-**License:** MIT  
-**Stack:** Python 3 — zero external dependencies (stdlib only)
+A Bash-native terminal assistant built on the Py_Chatbox lineage: **KRNL**,
+**PookieGPT**, and **ELIZA** in one offline, persistent chat loop.
 
----
+KRNL is intentionally rule-based. It recognises intents, retrieves stored
+memories, tracks rank and XP, and renders a pure-ANSI terminal UI. It is **not**
+an LLM and does not pretend to be one. An optional external LLM hook exists but
+is disabled by default.
 
-## Table of Contents
+```text
+╔══════════════════════════════════════╗
+║           KRNL AI TERMINAL           ║
+║         Personal AI Assistant        ║
+╚══════════════════════════════════════╝
 
-1. [What This Project Is](#what-this-project-is)
-2. [Quick Start](#quick-start)
-3. [Project Map](#project-map)
-4. [Architecture & Data Flow](#architecture--data-flow)
-5. [Module Breakdown](#module-breakdown)
-6. [How to Extend](#how-to-extend)
-7. [Known Issues & Technical Debt](#known-issues--technical-debt)
-8. [Testing](#testing)
+[KRNL] System initialized.
+[KRNL] Memory loaded: 0 fact(s).
+[KRNL] Profile loaded: cadet | Recruit | 10 XP.
+[KRNL] Ready. Type /help for commands.
 
----
-
-## What This Project Is
-
-Three experiences in one terminal app:
-
-| System | File | Description |
-|--------|------|-------------|
-| **PookieGPT** | `chatbox.py` | Gen-Z emotional-support chatbot with rank/XP progression. JSON-driven dialogue. |
-| **KRNL System** | `krnl_system.py` | Keyword-response cadet simulator with persistent memory and stress tracking. |
-| **ELIZA** | `eliza.py` | Full reimplementation of Weizenbaum's 1960s Rogerian therapist. Standalone library. |
-
-A boot menu in `core.py` lets the user pick one. ELIZA unit tests run automatically on exit.
-
----
-
-## Quick Start
-
-```bash
-python source/core.py
+USER > hello
+KRNL > Hey, cadet. PookieGPT personality core is online and pretending to be professional.
+       How are you running today?
 ```
 
-Standalone ELIZA:
-```bash
-python source/eliza.py
+## Requirements
+
+- **Bash 4.3+** (Git Bash on Windows, or Bash on Linux/macOS)
+- **One JSON backend**:
+  - Python 3 (standard library only), or
+  - Perl with the core `JSON::PP` module
+- No internet connection, API key, package manager, or admin rights required.
+
+Git Bash ships everything needed. The app detects the backend automatically:
+Python 3 first, Perl fallback. On a machine without a working Python, the Perl
+helper is used transparently.
+
+## How to Launch
+
+There is no install, build or package-manager step. Open a terminal and run
+`main.sh` with Bash.
+
+### Windows — Git Bash (recommended)
+
+1. Install [Git for Windows](https://git-scm.com/download/win) if you do not
+   already have it. Git Bash ships the Bash, Perl and core tools KRNL needs.
+2. Open **Git Bash** from the Start menu (or right-click the project folder and
+   choose *Git Bash Here*).
+3. Move into the project directory:
+
+   ```bash
+   cd /c/Users/Admin/Desktop/StaleMates
+   ```
+
+4. Start the assistant:
+
+   ```bash
+   bash main.sh
+   ```
+
+### Windows — PowerShell or cmd
+
+If you prefer PowerShell, call Git Bash explicitly:
+
+```powershell
+cd C:\Users\Admin\Desktop\StaleMates
+& 'C:\Program Files\Git\bin\bash.exe' main.sh
 ```
 
----
+From `cmd.exe`:
+
+```bat
+cd /d C:\Users\Admin\Desktop\StaleMates
+"C:\Program Files\Git\bin\bash.exe" main.sh
+```
+
+### Linux and macOS
+
+```bash
+cd /path/to/StaleMates
+bash main.sh
+```
+
+For a direct launch you can also make it executable once:
+
+```bash
+chmod +x main.sh
+./main.sh
+```
+
+### What you will see
+
+On startup KRNL prints its banner, loads your saved profile and memory, then
+waits at the `USER >` prompt. Type `/help` to list commands, chat normally for
+intent-based replies, and leave with `/exit` or Ctrl+D. Progress is saved
+automatically between launches.
+
+### Launch options
+
+```bash
+bash main.sh --help                                  # show all options
+bash main.sh --no-banner --no-color                  # plain, quiet startup
+bash main.sh --no-clear                              # keep the terminal scrollback
+bash main.sh --storage /path/to/alternate/storage    # use a separate data dir
+```
+
+The app can be launched from any working directory; it resolves its own files
+relative to `main.sh`, so it does not matter where your shell currently is.
+
+## Commands
+
+Commands always begin with `/` and are handled separately from conversation.
+
+| Command | Action |
+|---|---|
+| `/help` | Show the command reference |
+| `/status` | Profile, rank, XP, stress, memory and history panel |
+| `/memory` | List every stored fact with ids |
+| `/remember <text>` | Store a fact permanently |
+| `/forget <id\|last>` | Remove one fact |
+| `/history [n]` | Show the last `n` exchanges (default 10) |
+| `/reset` | Wipe XP, rank progress, memory and history (asks first) |
+| `/eliza [exit]` | Enter or leave reflective ELIZA mode |
+| `/name <callsign>` | Change the displayed profile name |
+| `/config` | Show effective runtime configuration |
+| `/save` | Verify and force storage writes |
+| `/about` | Version and project lineage |
+| `/clear` | Clear the screen |
+| `/exit` | Save and leave |
+
+`/reset` keeps the callsign, study/goal fields and configuration; XP, rank
+progress, memory and history are cleared.
+Ctrl+C interrupts the current input, Ctrl+D exits cleanly.
+
+## Conversation
+
+Natural input goes through an intent engine instead of commands. Supported
+topics include:
+
+- Greetings and mood checks (with follow-up mood detection)
+- Stress, burnout, school, deadlines and study pressure
+- Programming, debugging, Git and compiler errors
+- Identity, capabilities and project lineage
+- Stored-memory recall (`what do you remember`, `what is my favourite colour`)
+- Jokes, thanks, farewells, date/time
+- Safe integer arithmetic (`what is 6*7`, `10 / 3`) with no `eval`
+- ELIZA-style reflective fallback when no intent matches
+
+Replies are chosen from randomized variations and are formatted with the
+current callsign, rank and XP. Follow-ups such as `why`, `how so` or
+`tell me more` build on the current topic for the session.
+
+### Ranks and XP
+
+Conversation awards 1–4 XP, with extra XP for identity, memory and emotional
+topics. Ranks are data-driven from `storage/ranks.json`:
+
+| Rank | XP |
+|---|---:|
+| Recruit | 0 |
+| Private | 100 |
+| Corporal | 300 |
+| Sergeant | 600 |
+| Lieutenant | 1000 |
+| Captain | 1500 |
+| Major | 2100 |
+| Colonel | 2800 |
+| General | 3600 |
+
+Promotions are announced inline and saved immediately.
 
 ## Project Map
 
-```
-Chatbox-betaBranch/
+```text
+KRNL/
 │
-├── users.json                  # Runtime data — user accounts (hashed pw, XP, rank)
+├── main.sh                      # Main Bash entry point
+├── README.md                    # Project documentation
+├── LICENSE                      # MIT License
+│
+├── config/
+│   └── settings.conf            # Runtime and UI configuration
+│
+├── engine/
+│   ├── response.sh              # Intent recognition and response generation
+│   ├── commands.sh              # Slash-command dispatcher
+│   ├── memory.sh                # Memory, profile and history management
+│   └── context.sh               # Session conversation context
+│
+├── modules/
+│   ├── pookiegpt.sh              # PookieGPT personality and dialogue
+│   ├── krnl.sh                   # KRNL personality, ranks and XP
+│   └── eliza.sh                  # ELIZA reflective conversation engine
+│
+├── lib/
+│   ├── ui.sh                     # ANSI terminal interface
+│   ├── utils.sh                  # Shared utilities and configuration loader
+│   ├── storage.py                # Python JSON storage backend
+│   └── storage.pl                # Perl JSON storage fallback
+│
+├── storage/
+│   ├── profile.json              # User profile and progression
+│   ├── memory.json               # Persistent memories
+│   ├── history.json              # Conversation history
+│   ├── ranks.json                # Rank progression definitions
+│   └── config.json               # Storage configuration
+│
+├── tests/
+│   └── run_tests.sh              # Functional test suite
+│
+├── docs/
+│   └── LEGACY_PYTHON.md          # Original Python developer handoff
 │
 ├── source/
-│   ├── core.py                 # ENTRY POINT — boot menu, launchers, test suite
-│   ├── chatbox.py              # PookieGPT class + ASCII box UI helpers
-│   ├── krnl_system.py          # KRNL simulator (keyword dispatch, memory, XP)
-│   ├── eliza.py                # ELIZA engine (pattern matching, substitution, memory)
-│   ├── ranking.py              # Auth (SHA-256), rank system, user CRUD
-│   ├── slow_print.py           # Typing animation utility
-│   │
-│   ├── responses.json          # PookieGPT dialogue — all messages externalized here
-│   ├── ranksystem_static.json  # Rank thresholds (9 ranks, Recruit → General)
-│   └── doctor.txt              # ELIZA "doctor" script in custom tag format
+│   ├── merged.py                 # Original merged Python application
+│   ├── responses.json            # Original PookieGPT responses
+│   ├── doctor.txt                # Original ELIZA script
+│   ├── ranksystem_static.json    # Original rank definitions
+│   ├── user.json                 # Legacy user data
+│   ├── memory.json               # Legacy memory data
+│   └── users.json                # Legacy user records
 │
-└── README.md                   # ← you are here
+├── data/                         # Original dictionary data
+├── processed/                    # Processed dictionary output
+│
+└── merge.py                      # Original dictionary merger
 ```
 
----
+## Configuration
 
-## Architecture & Data Flow
+`config/settings.conf` is a shallow `KEY=value` file. It is parsed by Bash as
+data and is **never sourced or evaluated**.
 
-### Design
+| Key | Default | Purpose |
+|---|---|---|
+| `ASSISTANT_NAME` | `KRNL` | Label shown for replies |
+| `USER_LABEL` | `USER` | Label shown at the prompt |
+| `CLEAR_ON_START` | `1` | Clear the screen on interactive startup |
+| `COLOR_MODE` | `auto` | `auto`, `always`, `never` |
+| `TYPEWRITER` | `0` | Type replies character by character |
+| `TYPEWRITER_DELAY` | `0.004` | Delay between characters |
+| `HISTORY_DISPLAY_LIMIT` | `10` | Default `/history` count |
+| `MAX_INPUT_LENGTH` | `2000` | Reject over-long input |
+| `ALLOW_ELIZA_MODE` | `1` | Permit `/eliza` |
+| `LLM_ENABLED` | `0` | Enable the optional external LLM hook |
+| `LLM_ENDPOINT` | empty | OpenAI-compatible chat-completions URL |
+| `LLM_MODEL` | empty | Model name sent to the endpoint |
+| `LLM_API_KEY_ENV` | `KRNL_LLM_API_KEY` | Env var holding the bearer token |
+| `LLM_TIMEOUT` | `20` | `curl` timeout in seconds |
 
-Modular monolith. No framework, no database — the calling convention is direct imports between `.py` files. Every module has one responsibility.
+`storage/config.json` holds storage-specific limits (`history_limit`,
+`memory_limit`) and the LLM fields used by the helper. Edit it through
+`lib/storage.pl config-set <key> <value>` (or the Python helper) to avoid
+formatting mistakes.
 
-### Flow
+### Optional LLM hook
 
-```
-User runs core.py
-       │
-       ▼
-  core.py (boot menu)
-       │
-       ├── Option 1 ──▶ run_pookie()
-       │                   │
-       │                   ├── ranking.userInitLogin()    # register/login
-       │                   ├── chatbox.PookieGPT()
-       │                   │       ├── introduction()
-       │                   │       ├── general_quest()    # mood check
-       │                   │       └── whatodo()          # action loop
-       │                   │               ├── con_talk()
-       │                   │               ├── askmeQuestion()
-       │                   │               └── rage_quit()
-       │                   └── (saves to users.json)
-       │
-       ├── Option 2 ──▶ run_krnl()
-       │                   │
-       │                   ├── loads user from users.json
-       │                   ├── loads memory from memory.json
-       │                   └── main loop:
-       │                           ├── ai_response()      # keyword dispatch
-       │                           ├── update XP / rank
-       │                           └── save both JSON files
-       │
-       └── Exit ──▶ ElizaTest.run()    # 13 unit tests
-```
+Disabled by default and never called unless all of these are set:
 
-### Data flow (applies to both bots)
+1. `LLM_ENABLED=1` in `config/settings.conf`
+2. A non-empty `LLM_ENDPOINT`
+3. `curl` on `PATH`
+4. The API key in the environment variable named by `LLM_API_KEY_ENV`
 
-```
-JSON file ──> json.load() ──> Python dict ──> process input ──> mutate dict ──> json.dump() ──> JSON file
-```
+The request is JSON-escaped by the storage helper, and the response is parsed
+locally. If anything fails, the offline rule engine answers instead. Memory,
+history and XP never leave the machine.
 
-State is **written to disk after every interaction**. No in-memory state management, no cache layer, no reactive patterns.
+## Storage
 
----
+The Bash front-end never parses JSON with `sed` or `awk`. It calls the storage
+helper, which:
 
-## Module Breakdown
+- Creates missing files with safe defaults.
+- Writes atomically through a temporary file and rename.
+- Backs up unreadable files as `*.corrupt-<timestamp>-<pid>` and restores
+  defaults instead of crashing.
+- Normalises hand-edited data and keeps ids consistent.
+- Limits history and memory by configuration.
 
-### `core.py` — Entry Point & Test Runner
+Choose a backend explicitly when needed:
 
-**Responsibilities:**
-- `ascii_box()` / `center_text()` — reusable ANSI box-drawing used by every module
-- `run_pookie()` — orchestrates login → PookieGPT session
-- `run_krnl()` — orchestrates user load → KRNL session
-- `ElizaTest(TestCase)` — 13 unit tests for ELIZA pattern matching
-
-**Key detail:** `ascii_box()` uses Unicode box-drawing characters (`┌─┐│└┘`). All UI rendering goes through it. If you change the UI, change this function.
-
----
-
-### `chatbox.py` — PookieGPT
-
-**Class:** `PookieGPT`
-
-| Method | Purpose |
-|--------|---------|
-| `__init__()` | Loads `responses.json` into `self.responds` dict |
-| `introduction()` | Welcome screen with ASCII art |
-| `general_quest()` | Asks how the user is feeling — branches on mood |
-| `con_talk()` | Free chat mode — picks random response from key |
-| `askmeQuestion()` | Prompts user to ask a question |
-| `whatodo()` | Main action router — user picks chat, ask, or quit |
-| `rage_quit()` | Exit sequence |
-| `legacy_shutdown()` | Original quit handler |
-
-**Singleton:** `bot = PookieGPT()` is instantiated at module level — all functions reference this global.
-
-**Dialogue:** Every response lives in `responses.json`. The bot does `random.choice()` from arrays keyed by scenario. There is **no NLP or intent parsing**. It's a fancy `if/else` + random picker.
-
----
-
-### `krnl_system.py` — KRNL Simulator
-
-**Pure functions** (no class):
-
-| Function | Purpose |
-|----------|---------|
-| `create_user(name, age)` | Initializes user profile dict |
-| `load_memory(name)` | Loads/sets up conversation memory from JSON |
-| `remember(name, key, value, memory)` | Stores a fact in memory |
-| `update_rank(user)` | Calculates rank from XP based on `ranksystem_static.json` |
-| `ai_response(user_input, user, memory)` | **Main handler** — keyword dispatch + response generation |
-| `status_panel(user)` | Renders XP bar + rank display |
-| `main()` | Full interactive session loop |
-
-**Keyword routing** (in `ai_response`): simple `if "keyword" in user_input.lower()` checks. Currently handles: `math`, `python`/`code`, `stress`/`tired`, `study`, `remember`, `memory`, `status`.
-
-**Persistence:** Saves both `users.json` and `memory.json` every iteration.
-
----
-
-### `eliza.py` — Reusable ELIZA Library
-
-**Class:** `Eliza`
-
-Fully implements the original 1960s algorithm:
-
-- **Script format:** Custom tag-based (`initial:`, `final:`, `key:`, `decomp:`, `reasmb:`, `synon:`, etc.) — see `doctor.txt`
-- **Pattern matching:** `*` wildcard, `@synonym` group expansion, `$` save flag, `goto` key redirect
-- **Substitution:** Pre/post transforms swap pronouns ("you" → "I", "my" → "your", etc.)
-- **Memory:** Can save a matched result and recall it later ("Earlier you said...")
-
-**Usage (as library):**
-```python
-import eliza
-e = eliza.Eliza()
-e.load('doctor.txt')
-print(e.initial())
-while True:
-    reply = e.respond(input('> '))
-    if reply is None: break
-    print(reply)
+```bash
+KRNL_STORAGE_BACKEND=perl  bash main.sh
+KRNL_STORAGE_BACKEND=python bash main.sh
 ```
 
-**Data classes:**
-- `Key(keyword, rank, decomps)` — a keyword with ranked decomposition patterns
-- `Decomp(pattern, memory_flag, reassembly_list)` — a pattern + possible responses
+### Files
 
----
+| File | Contents |
+|---|---|
+| `storage/profile.json` | Callsign, title, rank, XP, messages, stress, study, goal, timestamps |
+| `storage/memory.json` | `facts[]` with `id`, `text`, `created`, `source`; `next_id` |
+| `storage/history.json` | `entries[]` with `time`, `user`, `ai`, `intent` |
+| `storage/ranks.json` | Ordered `name`/`score` rank table |
+| `storage/config.json` | Limits and LLM fields used by the JSON helper |
 
-### `ranking.py` — Authentication & Progression
+### Legacy migration
 
-**Class:** `RankingSystem` (all `@staticmethod`)
+On first initialisation (when `storage/profile.json` does not exist), the
+helper imports the old `source/user.json` and, where available,
+`source/memory.json`. Existing legacy files are read-only; they are never
+modified or deleted. Set `KRNL_IMPORT_LEGACY=0` to skip importing.
 
-| Method | Purpose |
-|--------|---------|
-| `hash_password(password)` | SHA-256 hex digest |
-| `load_users()` / `save_users(data)` | CRUD on `users.json` |
-| `load_ranks()` | Reads `ranksystem_static.json` into list of dicts |
-| `register(username, password)` | Checks uniqueness, hashes, saves |
-| `login(username, password)` | Hash comparison |
-| `userInitLogin()` | Interactive R/L prompt → calls register or login |
-| `registeringUserRank()` / `loggingInToUserRank()` | Collects name/age/goal interactively |
-
-**File location:** `users.json` sits in the **project root** (one level up from `source/`). The path is hardcoded as `"../users.json"`.
-
----
-
-### `slow_print.py` — Typing Animation
-
-```python
-slow_print(text, delay=(0.03, 0.1))   # prints char-by-char
-slow_input(prompt, delay=(0.03, 0.1)) # prints prompt slowly, returns input()
-```
-
-Used by both bots for the "chatbot typing" feel. The delay is a `(min, max)` tuple — a random uniform delay per character.
-
----
-
-## How to Extend
-
-### Add new PookieGPT dialogue
-
-Edit `source/responses.json`. Each key maps to an array of strings. The bot calls `random.choice()` on the array. Add a new key, then reference it in `chatbox.py` wherever you want it shown.
-
-### Add a new KRNL keyword command
-
-In `krnl_system.py` → `ai_response()`, add a new `elif "keyword" in user_input.lower():` branch. Build the response string, optionally grant XP, optionally save to memory.
-
-### Add a new rank tier
-
-Edit `source/ranksystem_static.json` — append a new object with `{"title": "...", "score": N}`. The rank order is array-index-based (index 0 = lowest).
-
-### Modify the ELIZA script
-
-Edit `source/doctor.txt`. The tag format is documented in the original comment block at the top of `eliza.py`. Key tags: `key:` (trigger keyword), `decomp:` (pattern with `*` wildcards), `reasmb:` (response template), `synon:` (synonym group).
-
----
-
-## Known Issues & Technical Debt
-
-| Issue | Location | Note |
-|-------|----------|------|
-| `users.json` path hardcoded as `../users.json` | `ranking.py:22` | Breaks if working directory isn't `source/` or if file is moved |
-| Global singleton `bot = PookieGPT()` | `chatbox.py:278` | Module-level instantiation — prevents clean re-initialization |
-| `core.py` does `from chatbox import *` | `core.py:4` | Wildcard import — pollutes namespace, unclear what's available |
-| All UI helpers duplicated in `core.py` and `chatbox.py` | Both files | `ascii_box()` and `center_text()` are defined in both — should be shared |
-| No `setup.py` / `pyproject.toml` | — | Can't `pip install` or publish to PyPI |
-| No requirements file | — | Currently none needed (stdlib only), but a blank `requirements.txt` documents intent |
-| ELIZA tests run on every exit | `core.py:115` | `ElizaTest().run()` is called unconditionally — user may not want tests every time |
-| `memory.json` created in `source/` with no gitignore | `krnl_system.py` | Runtime artifact that could be accidentally committed |
-| Exception handling is minimal | Throughout | User input is largely trusted; bad JSON or missing files will crash |
-| No logging | — | `print()` everywhere — no log levels, no log files |
-
----
+The seeded profile in this repository comes from the legacy cadet record
+(`cadet`, 10 XP, study `it`). The old rank label `Fresh Cadet` is mapped onto
+the current rank table.
 
 ## Testing
 
 ```bash
-# Run all ELIZA tests (also runs automatically on app exit)
-python -c "from source.core import ElizaTest; ElizaTest().run()"
-
-# With unittest runner
-python -m unittest source.core.ElizaTest
+bash tests/run_tests.sh
 ```
 
-Tests cover: keyword matching, wildcard capture, synonym expansion, pronoun substitution, memory save/recall, `goto` redirect, quit detection, and empty input handling.
+The suite uses isolated temporary storage and covers:
+
+- Storage initialisation, atomic writes, profile/XP/rank promotion
+- Memory add, duplicate detection, search, forget, Unicode round-trips
+- History add/list/count and config validation
+- Corrupt JSON backup and missing-file recovery
+- Reset behaviour
+- End-to-end piped conversations, persistence across runs
+- ELIZA mode, command handling, empty and over-long input
+- Corrupt storage during app startup and launching from another directory
+
+The app also works non-interactively, which makes it easy to script smoke tests:
+
+```bash
+printf 'hello\n/status\n/exit\n' | bash main.sh
+```
+
+## Troubleshooting
+
+**`bash` is not recognised in PowerShell**
+Use Git Bash, or invoke it explicitly:
+`& 'C:\Program Files\Git\bin\bash.exe' main.sh`.
+
+**`No JSON backend found`**
+Install Python 3, or ensure Perl with `JSON::PP` is on `PATH`
+(`perl -MJSON::PP -e 1`). Then run `bash main.sh --no-banner` again.
+
+**Garbled colours or box characters**
+Use a UTF-8 terminal. Disable colour with `--no-color` or set
+`COLOR_MODE="never"`. `/clear` is skipped automatically when output is piped.
+
+**Corrupt JSON warnings**
+The message names the backup file. The app has already written a clean default.
+Restore the backup only after inspecting it.
+
+**Progress is not saved**
+Check `/status`; the panel shows the active backend and storage directory. If
+it says unavailable, the session is memory-only. Run `/config` and `/save` for
+details.
+
+**Ctrl+C at the prompt**
+It cancels the current input and returns to the prompt. Ctrl+D or `/exit` ends
+the session.
+
+## Legacy Python Application
+
+The original Py_Chatbox implementation is preserved under `source/` and is not
+required to run the Bash app:
+
+- `source/merged.py` — combined PookieGPT, KRNL and ELIZA implementation
+- `source/responses.json` — original PookieGPT dialogue material
+- `source/doctor.txt` — original ELIZA script
+- `source/ranksystem_static.json` — original rank thresholds
+- `source/user.json`, `source/memory.json`, `source/users.json` — legacy runtime data
+
+The complete original developer handoff is kept at
+[`docs/LEGACY_PYTHON.md`](docs/LEGACY_PYTHON.md), including module details,
+ELIZA internals, authentication notes and known technical debt.
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/armyofluck/stalemates?utm_source=readme&utm_medium=badge)
+
+The unrelated StaleMates dictionary/data-processing files (`merge.py`,
+`filter.py`, `Li0n-merge.py`, `data/`, `processed/`) are left untouched.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

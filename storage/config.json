@@ -1,0 +1,9 @@
+{
+   "history_limit" : 500,
+   "llm_api_key_env" : "KRNL_LLM_API_KEY",
+   "llm_enabled" : 0,
+   "llm_endpoint" : "",
+   "llm_model" : "",
+   "llm_timeout" : 20,
+   "memory_limit" : 500
+}

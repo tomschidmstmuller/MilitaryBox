@@ -1,0 +1,86 @@
+
+== storage backend ==
+  PASS  init creates JSON files
+  PASS  init creates JSON files
+  PASS  init creates JSON files
+  PASS  init creates JSON files
+  PASS  init creates JSON files
+  PASS  init creates JSON files
+  PASS  profile defaults are valid
+  PASS  profile defaults are valid
+  PASS  profile defaults are valid
+  PASS  profile bump awards XP and rank
+  PASS  profile bump awards XP and rank
+  PASS  profile bump awards XP and rank
+  PASS  rank info advances thresholds
+  PASS  rank info advances thresholds
+
+== memory ==
+  PASS  memory add
+  PASS  memory add
+  PASS  memory duplicate detection
+  PASS  memory duplicate detection
+  PASS  memory list
+  PASS  memory search
+  PASS  unicode survives the round trip
+  PASS  memory forget by id
+  PASS  memory forget by id
+  PASS  memory forget last
+  PASS  memory forget last
+
+== history ==
+  PASS  history add and list
+  PASS  history add and list
+  PASS  history add and list
+  PASS  history count
+
+== config ==
+  PASS  config set and get
+  PASS  config rejects bad keys
+
+== recovery ==
+  PASS  corrupt JSON is backed up and replaced
+  PASS  corrupt JSON is backed up and replaced
+  PASS  missing file is recreated
+  PASS  missing file is recreated
+  PASS  reset clears progress but keeps the name
+  PASS  reset clears progress but keeps the name
+  PASS  reset clears progress but keeps the name
+  PASS  reset clears progress but keeps the name
+
+== application: conversation ==
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  piped conversation works end to end
+  PASS  state persists across runs
+  PASS  state persists across runs
+  PASS  ELIZA mode reflects and exits
+  PASS  ELIZA mode reflects and exits
+  PASS  ELIZA mode reflects and exits
+  PASS  commands: help and unknown
+  PASS  commands: help and unknown
+  PASS  reset requires confirmation
+  PASS  reset requires confirmation
+  PASS  reset with confirmation clears data
+  PASS  reset with confirmation clears data
+  PASS  empty input is ignored without crashing
+  PASS  empty input is ignored without crashing
+  PASS  over-long input is rejected
+  PASS  corrupt storage does not crash the app
+  PASS  corrupt storage does not crash the app
+  PASS  app runs from another working directory
+  PASS  app runs from another working directory
+
+== files ==
+  PASS  configuration and docs exist
+  PASS  configuration and docs exist
+  PASS  configuration and docs exist
+  PASS  --version exits cleanly
+
+----------------------------------------
+TOTAL: 69 passed, 0 failed
